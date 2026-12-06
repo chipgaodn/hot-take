@@ -37,6 +37,10 @@ def gate(line):
         return "line must be non-empty with no leading/trailing space"
     if "\n" in line or "\r" in line:
         return "line must be a single line"
+    if "  " in line:
+        return "line must not contain a double space"
+    if not line.endswith("."):
+        return "line must end with a period"
     if not MIN_CHARS <= len(line) <= MAX_CHARS:
         return f"line is {len(line)} characters, must be {MIN_CHARS}-{MAX_CHARS}"
     if not line.strip():
@@ -61,6 +65,15 @@ def main():
         written = f.read()
     if written != payload:
         print("error: entry.txt does not match the intended line",
+              file=sys.stderr)
+        sys.exit(1)
+    # Explicit digest check: the sha256 of the expected bytes must equal
+    # the sha256 of the bytes read back from disk.
+    expected_digest = hashlib.sha256(payload).hexdigest()
+    written_digest = hashlib.sha256(written).hexdigest()
+    if written_digest != expected_digest:
+        print("error: sha256 mismatch on entry.txt "
+              f"(expected {expected_digest}, got {written_digest})",
               file=sys.stderr)
         sys.exit(1)
 
